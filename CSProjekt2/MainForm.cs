@@ -12,7 +12,7 @@ namespace CSProjekt2
 {
     public partial class MainForm : Form
     {
-        // The DbContext instance for all database operations on this form.
+     
         private InventoryDbContext _context;
 
         public MainForm()
@@ -21,19 +21,16 @@ namespace CSProjekt2
             _context = new InventoryDbContext();
         }
 
-        /// <summary>
-        /// Main entry point when the form loads.
-        /// Uses async void, which is standard for top-level event handlers.
-        /// </summary>
+     
         private async void MainForm_Load(object sender, EventArgs e)
         {
             lblStatus.Text = "Initializing database...";
             try
             {
-                // Ensure the database file and schema are created.
+      
                 await _context.Database.EnsureCreatedAsync();
 
-                // Load all data into the UI.
+           
                 await RefreshAllDataAsync();
 
                 lblStatus.Text = "Ready.";
@@ -45,25 +42,16 @@ namespace CSProjekt2
             }
         }
 
-        /// <summary>
-        /// A helper method to reload all data in all tabs.
-        /// </summary>
+    
         private async Task RefreshAllDataAsync()
         {
-            // We run these in sequence.
+        
             await LoadCategoriesAsync();
             await LoadProductsAsync();
             await LoadSalesHistoryAsync();
         }
 
 
-        //####################################################################
-        // CATEGORY MANAGEMENT (Tab: "Manage Categories")
-        //####################################################################
-
-        /// <summary>
-        /// Handles adding a new product category.
-        /// </summary>
         private async void btnAddNewCategory_Click(object sender, EventArgs e)
         {
             string categoryName = txtCategoryName.Text.Trim();
@@ -82,7 +70,7 @@ namespace CSProjekt2
                 lblStatus.Text = $"Category '{categoryName}' added.";
                 txtCategoryName.Clear();
 
-                // Refresh the category list in the grid and the combo box
+        
                 await LoadCategoriesAsync();
             }
             catch (Exception ex)
@@ -91,10 +79,6 @@ namespace CSProjekt2
             }
         }
 
-        /// <summary>
-        /// (Async Task) Loads categories into the 'Manage Categories' grid
-        /// AND the 'Add Product' combo box.
-        /// </summary>
         private async Task LoadCategoriesAsync()
         {
             lblStatus.Text = "Loading categories...";
@@ -102,10 +86,10 @@ namespace CSProjekt2
             {
                 var categories = await _context.Categories.ToListAsync();
 
-                // 1. Load the grid view
+       
                 dgvCategories.DataSource = categories;
 
-                // 2. Load the combo box on the "Add Product" tab
+     
                 cmbProductCategory.DataSource = categories;
                 cmbProductCategory.DisplayMember = "Name";
                 cmbProductCategory.ValueMember = "Id";
@@ -118,16 +102,9 @@ namespace CSProjekt2
             }
         }
 
-        //####################################################################
-        // PRODUCT MANAGEMENT (Tab: "Add Product")
-        //####################################################################
-
-        /// <summary>
-        /// Handles adding a new product.
-        /// </summary>
         private async void btnAddNewProduct_Click(object sender, EventArgs e)
         {
-            // --- Validation ---
+        
             if (string.IsNullOrWhiteSpace(txtProductName.Text))
             {
                 MessageBox.Show("Please enter a product name.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -154,14 +131,14 @@ namespace CSProjekt2
 
                 lblStatus.Text = $"Product '{newProduct.Name}' added.";
 
-                // Clear the form
+      
                 txtProductName.Clear();
                 numProductPrice.Value = 0.01m;
                 numProductQuantity.Value = 0;
 
-                // Refresh the main product grid
+      
                 await LoadProductsAsync();
-                // Switch to the stock tab
+    
                 tabControlMain.SelectedTab = tabPageStock;
             }
             catch (Exception ex)
@@ -170,28 +147,20 @@ namespace CSProjekt2
             }
         }
 
-        //####################################################################
-        // STOCK MANAGEMENT (Tab: "Stock Management")
-        //####################################################################
-
-        /// <summary>
-        /// (Async Task) Loads all products with their category names into the main grid.
-        /// </summary>
         private async Task LoadProductsAsync()
         {
             lblStatus.Text = "Loading products...";
             try
             {
-                // Use Include() to load the related Category.
-                // Use Select() to create a custom "view" for the grid.
+          
                 var products = await _context.Products
                     .Include(p => p.Category) // Eager loading
                     .Select(p => new
                     {
-                        // This anonymous object defines the grid columns
+                
                         p.Id,
                         p.Name,
-                        Category = p.Category.Name, // Get name from related entity
+                        Category = p.Category.Name, 
                         p.Quantity,
                         p.Price
                     })
@@ -199,7 +168,7 @@ namespace CSProjekt2
 
                 dgvProducts.DataSource = products;
 
-                // Auto-size columns
+      
                 dgvProducts.Columns["Id"].Width = 40;
                 dgvProducts.Columns["Name"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 dgvProducts.Columns["Category"].Width = 120;
@@ -215,9 +184,6 @@ namespace CSProjekt2
             }
         }
 
-        /// <summary>
-        /// Helper to get the ID of the currently selected product.
-        /// </summary>
         private bool GetSelectedProductId(out int productId)
         {
             productId = 0;
@@ -230,9 +196,6 @@ namespace CSProjekt2
             return true;
         }
 
-        /// <summary>
-        /// Handles the "Buy" button (adds stock).
-        /// </summary>
         private async void btnBuyStock_Click(object sender, EventArgs e)
         {
             if (!GetSelectedProductId(out int productId))
@@ -253,7 +216,7 @@ namespace CSProjekt2
                 await _context.SaveChangesAsync();
 
                 lblStatus.Text = $"Added {quantityToBuy} to '{product.Name}'. New stock: {product.Quantity}";
-                await LoadProductsAsync(); // Refresh grid
+                await LoadProductsAsync();
             }
             catch (Exception ex)
             {
@@ -261,9 +224,6 @@ namespace CSProjekt2
             }
         }
 
-        /// <summary>
-        /// Handles the "Sell" button (removes stock, adds to history).
-        /// </summary>
         private async void btnSellProduct_Click(object sender, EventArgs e)
         {
             if (!GetSelectedProductId(out int productId))
@@ -271,8 +231,7 @@ namespace CSProjekt2
 
             int quantityToSell = (int)numBuySellQuantity.Value;
 
-            // Use a transaction to ensure atomicity
-            // (Either both operations succeed, or both fail)
+       
             using (var transaction = await _context.Database.BeginTransactionAsync())
             {
                 try
@@ -292,10 +251,10 @@ namespace CSProjekt2
                         return;
                     }
 
-                    // 1. Decrease stock
+               
                     product.Quantity -= quantityToSell;
 
-                    // 2. Add to sales history
+          
                     var sale = new SalesHistory
                     {
                         ProductId = productId,
@@ -303,15 +262,15 @@ namespace CSProjekt2
                     };
                     _context.SalesHistory.Add(sale);
 
-                    // Save both changes to the database
+            
                     await _context.SaveChangesAsync();
 
-                    // Commit the transaction
+       
                     await transaction.CommitAsync();
 
                     lblStatus.Text = $"Sold {quantityToSell} of '{product.Name}'.";
 
-                    // Refresh both affected grids
+        
                     await LoadProductsAsync();
                     await LoadSalesHistoryAsync();
                 }
@@ -323,36 +282,28 @@ namespace CSProjekt2
             }
         }
 
-        //####################################################################
-        // SALES HISTORY (Tab: "Sales History")
-        //####################################################################
-
-        /// <summary>
-        /// (Async Task) Loads the sales history, including Product and Category names.
-        /// This meets the final requirement.
-        /// </summary>
         private async Task LoadSalesHistoryAsync()
         {
             lblStatus.Text = "Loading sales history...";
             try
             {
-                // This query navigates: SalesHistory -> Product -> Category
+       
                 var history = await _context.SalesHistory
-                    .Include(s => s.Product)        // Get the related Product
-                        .ThenInclude(p => p.Category) // From that Product, get its Category
+                    .Include(s => s.Product)    
+                        .ThenInclude(p => p.Category) 
                     .Select(s => new
                     {
-                        // This anonymous object defines the grid columns
+                      
                         SaleId = s.Id,
                         ProductName = s.Product.Name,
-                        CategoryName = s.Product.Category.Name, // Requirement fulfilled!
+                        CategoryName = s.Product.Category.Name, 
                         QuantitySold = s.Quantity
                     })
                     .ToListAsync();
 
                 dgvSalesHistory.DataSource = history;
 
-                // Auto-size columns
+        
                 dgvSalesHistory.Columns["SaleId"].Width = 50;
                 dgvSalesHistory.Columns["ProductName"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
                 dgvSalesHistory.Columns["CategoryName"].Width = 140;
@@ -366,17 +317,13 @@ namespace CSProjekt2
             }
         }
 
-        /// <summary>
-        /// Manual refresh button for the history tab.
-        /// </summary>
+
         private async void btnRefreshHistory_Click(object sender, EventArgs e)
         {
             await LoadSalesHistoryAsync();
         }
 
-        /// <summary>
-        /// Ensures the DbContext is disposed when the form is closed.
-        /// </summary>
+   
         private void MainForm_FormClosed(object sender, FormClosedEventArgs e)
         {
             _context?.Dispose();
